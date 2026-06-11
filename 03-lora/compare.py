@@ -1,5 +1,6 @@
 """03-lora/compare.py — 对比基座模型 vs LoRA 微调后"""
 from mlx_lm import load, generate
+from mlx_lm.sample_utils import make_sampler
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 ADAPTER = "adapters/lora"
@@ -20,7 +21,7 @@ model, tokenizer = load(MODEL)
 for p in PROMPTS:
     messages = [{"role": "user", "content": p}]
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    response = generate(model, tokenizer, prompt=prompt, max_tokens=80, temp=0.7)
+    response = generate(model, tokenizer, prompt=prompt, max_tokens=80, sampler=make_sampler(temp=0.7))
     print(f"\nQ: {p}")
     print(f"A: {response}")
 
@@ -30,6 +31,6 @@ model, tokenizer = load(MODEL, adapter_path=ADAPTER)
 for p in PROMPTS:
     messages = [{"role": "user", "content": p}]
     prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-    response = generate(model, tokenizer, prompt=prompt, max_tokens=80, temp=0.7)
+    response = generate(model, tokenizer, prompt=prompt, max_tokens=80, sampler=make_sampler(temp=0.7))
     print(f"\nQ: {p}")
     print(f"A: {response}")

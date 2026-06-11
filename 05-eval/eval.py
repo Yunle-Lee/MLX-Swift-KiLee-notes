@@ -6,6 +6,7 @@
   3. 全量 (第四章产出)
 """
 from mlx_lm import load, generate
+from mlx_lm.sample_utils import make_sampler
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 
@@ -23,7 +24,7 @@ def ask(model, tokenizer, question):
     prompt = tokenizer.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True
     )
-    return generate(model, tokenizer, prompt=prompt, max_tokens=128, temp=0.7)
+    return generate(model, tokenizer, prompt=prompt, max_tokens=128, sampler=make_sampler(temp=0.7))
 
 
 print("=" * 60)

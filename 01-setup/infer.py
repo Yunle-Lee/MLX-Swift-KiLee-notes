@@ -1,5 +1,6 @@
 """01-setup/infer.py — 基座模型首次推理"""
 from mlx_lm import load, generate
+from mlx_lm.sample_utils import make_sampler
 
 MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
 PROMPT = "什么是机器学习？请用两句话简单解释。"
@@ -17,7 +18,7 @@ response = generate(
     model, tokenizer,
     prompt=prompt,
     max_tokens=128,
-    temp=0.7,
+    sampler=make_sampler(temp=0.7),
     verbose=True,
 )
 
