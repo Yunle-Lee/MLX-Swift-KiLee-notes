@@ -1,74 +1,88 @@
 # MLX 全流程微调教程
 
-在 Apple Silicon (M1/M2/M3/M4/M5) 上，全程使用 MLX 生态，从零微调一个 LLM。
+在 Apple Silicon (M1 Max) 上，全程使用 MLX 生态，从零微调 Qwen2.5-0.5B。
 
-## 硬件要求
+## 硬件 & 环境
 
-| 项目 | 最低 | 本教程环境 |
-|------|------|-----------|
-| 芯片 | M1 | M1 Max 32 GPU 核 |
-| 内存 | 16 GB | 32 GB 统一内存 |
-| 存储 | 30 GB | 1TB |
-| 系统 | macOS 14+ | macOS 27 |
-
-## 环境
+| 项目 | 配置 |
+|------|------|
+| 芯片 | M1 Max (32 GPU 核) |
+| 内存 | 32 GB 统一内存 |
+| 带宽 | 206 GB/s (实测) |
+| 算力 | ~3.8 TFLOPS FP16 (实测) |
 
 ```bash
-git clone https://github.com/YOUR/mlx-finetune-tutorial
-cd mlx-finetune-tutorial
-source venv/bin/activate   # Python 3.14 + MLX 0.31
+git clone https://github.com/Yunle-Lee/MLX-Swift-KiLee-notes
+cd MLX-Swift-KiLee-notes
+python3 -m venv venv
+source venv/bin/activate
+pip install mlx mlx-lm matplotlib
 ```
 
-核心依赖：`mlx`, `mlx-lm`, `mlx-metal`, `transformers`
+## 教程结构
 
-## 第一章 · 环境搭建与模型拉取
+```
+├── 01-setup/          # 环境搭建 + 模型下载 + 首次推理
+├── 02-data/           # 训练数据生成 (JSONL)
+├── 03-lora/           # LoRA 微调 (rank=8, 200 iters)
+├── 04-full-finetune/  # 全量微调 (100 iters)
+├── 05-eval/           # 评估 + 可视化
+├── 06-quantize/       # 4-bit 量化
+└── 07-inference/      # 推理服务 (OpenAI API)
+```
 
-**目标**：验证 MLX GPU 可用，拉取基座模型并完成首次推理
+## 微调结果
 
-- `01_setup.py` — 打印环境信息、GPU 可用性
-- `01_download.py` — 下载 Qwen2.5-0.5B，保存到本地
-- `01_infer.py` — 用基座模型做一次对话推理
+### Loss 曲线
 
-## 第二章 · 数据准备
+LoRA 200 iters (26s) 快速收敛，全量 100 iters (10s) 逐步下降。
 
-**目标**：理解微调数据格式，准备好训练/验证集
+![Loss 曲线](charts/01_loss_curves.png)
 
-- `02_format.py` — 微调数据格式说明 (chat template, JSONL)
-- `02_data.py` — 从 Alpaca-ZH 构造 1000 条训练数据
-- `02_tokenize.py` — tokenize + 可视化 token 分布
+### 三模型指标对比
 
-## 第三章 · LoRA 微调
+| 指标 | Base | LoRA | Full |
+|------|------|------|------|
+| 峰值内存 | 1.07 GB | 1.65 GB | 3.07 GB |
+| 训练吞吐 | 222 tok/s | 700 tok/s | 434 tok/s |
+| 可训参数 | 0% | 0.59% | 48.3% |
+| Val Loss | 2.531 | 0.000 | 0.012 |
 
-**目标**：理解 LoRA 原理，完成第一次微调
+![模型对比](charts/02_model_comparison.png)
 
-- `03_lora_theory.md` — LoRA 原理图解 (rank/alpha/merge)
-- `03_lora_train.py` — 用 `mlx_lm.lora` 微调 Qwen2.5-0.5B
-- `03_lora_compare.py` — 对比基座 vs LoRA 的输出
+### 验证集 Loss
 
-## 第四章 · 全量微调
+![Val Loss](charts/03_val_loss_bar.png)
 
-**目标**：理解全量微调与 LoRA 的区别，在 0.5B 上实践
+### 综合雷达图
 
-- `04_full_train.py` — 用 `mlx_lm.finetune` 全量微调
-- `04_full_compare.py` — 对比 基座 / LoRA / 全量 三者效果
+![雷达图](charts/04_radar.png)
 
-## 第五章 · 评估
+## 快速开始
 
-**目标**：科学评估微调效果
+```bash
+# 1. 环境检查
+python 01-setup/check_env.py
 
-- `05_eval_perplexity.py` — 计算困惑度 (PPL)
-- `05_eval_generate.py` — 同一 prompt 对比三个模型的生成
+# 2. 下载模型
+python 01-setup/download.py
 
-## 第六章 · 量化部署
+# 3. 首次推理
+python 01-setup/infer.py
 
-**目标**：把模型压到最小，加速推理
+# 4. 生成数据
+python 02-data/generate_data.py
 
-- `06_quantize.py` — 4-bit / 8-bit 量化
-- `06_compare.py` — 对比量化前后：体积 / 速度 / 质量
+# 5. LoRA 微调 (~30s)
+python 03-lora/train.py
 
-## 第七章 · 推理服务
+# 6. 对比效果
+python 03-lora/compare.py
 
-**目标**：把微调好的模型变成一个可用的 API
+# 7. 生成图表
+python 05-eval/visualize.py
 
-- `07_server.py` — `mlx_lm.server` 启动 OpenAI 兼容 API
-- `07_client.py` — curl / Python 客户端调用测试
+# 8. 启动服务
+python 07-inference/server.py
+# curl http://localhost:8080/v1/chat/completions
+```
